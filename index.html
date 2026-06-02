@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attention Visualizer & Token Playground</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- D3.js library for rendering probability trees and multi-head grid plots -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="logo-icon">✦</span>
+                <h1>Attention Visualizer <span class="accent-text">&amp; Token Playground</span></h1>
+            </div>
+            <div class="status-badge" id="device-status">
+                <span class="indicator"></span> Device: Loading...
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- SIDEBAR CONTROLS -->
+            <aside class="sidebar card">
+                <h2>Configuration</h2>
+
+                <!-- MODEL TYPE SELECTOR -->
+                <div class="control-group">
+                    <label class="group-label">Architecture Mode</label>
+                    <div class="radio-toggle">
+                        <input type="radio" id="model-qwen" name="model_type" value="qwen" checked>
+                        <label for="model-qwen" class="toggle-btn">Qwen-0.5B (W1/W3)</label>
+                        
+                        <input type="radio" id="model-custom" name="model_type" value="custom">
+                        <label for="model-custom" class="toggle-btn">Custom MHA (W2)</label>
+                    </div>
+                    <p class="help-text" id="model-help">Pre-trained transformer with trained contextual weights.</p>
+                </div>
+
+                <!-- LAYER SELECTOR (ONLY FOR QWEN) -->
+                <div class="control-group" id="layer-selector-group">
+                    <div class="slider-header">
+                        <label for="layer-select" class="group-label">Transformer Layer</label>
+                        <span class="slider-value" id="layer-val">0</span>
+                    </div>
+                    <input type="range" id="layer-select" min="0" max="23" value="0" class="styled-range">
+                    <div class="range-labels">
+                        <span>Layer 0 (Input)</span>
+                        <span>Layer 23 (Output)</span>
+                    </div>
+                </div>
+
+                <!-- HEAD SELECTOR -->
+                <div class="control-group">
+                    <div class="head-header">
+                        <label class="group-label">Attention Head Selection</label>
+                        <div class="head-actions">
+                            <button id="head-select-all" class="text-btn">All</button>
+                            <button id="head-select-none" class="text-btn">Clear</button>
+                        </div>
+                    </div>
+                    <div class="head-grid" id="head-grid-container">
+                        <!-- Generates 14 heads dynamically -->
+                    </div>
+                    <p class="help-text">Check individual heads to inspect their specific projections, or select one in the view panels.</p>
+                </div>
+
+                <!-- PLAYGROUND SAMPLING PARAMETERS -->
+                <div class="control-group panel-divider">
+                    <h2>Playground Sampling</h2>
+                    
+                    <!-- TEMPERATURE -->
+                    <div class="control-subgroup">
+                        <div class="slider-header">
+                            <label for="temp-select">Temperature</label>
+                            <span class="slider-value" id="temp-val">1.0</span>
+                        </div>
+                        <input type="range" id="temp-select" min="0.1" max="2.0" step="0.1" value="1.0" class="styled-range">
+                    </div>
+
+                    <!-- TOP-K -->
+                    <div class="control-subgroup">
+                        <div class="slider-header">
+                            <label for="topk-select">Top-K Tokens</label>
+                            <span class="slider-value" id="topk-val">50</span>
+                        </div>
+                        <input type="range" id="topk-select" min="0" max="100" step="5" value="50" class="styled-range">
+                    </div>
+
+                    <!-- TOP-P -->
+                    <div class="control-subgroup">
+                        <div class="slider-header">
+                            <label for="topp-select">Top-P (Nucleus)</label>
+                            <span class="slider-value" id="topp-val">0.90</span>
+                        </div>
+                        <input type="range" id="topp-select" min="0.1" max="1.0" step="0.05" value="0.90" class="styled-range">
+                    </div>
+                </div>
+            </aside>
+
+            <!-- MAIN WORKSPACE -->
+            <main class="workspace">
+                <!-- TABS -->
+                <div class="tab-container">
+                    <button class="tab-btn active" data-tab="heatmap-tab">✦ Attention Heatmap</button>
+                    <button class="tab-btn" data-tab="connections-tab">✦ Bézier Connection Map</button>
+                    <button class="tab-btn" data-tab="multihead-tab">✦ Multihead Grid</button>
+                    <button class="tab-btn" data-tab="branching-tab">✦ Next-Token Tree (D3)</button>
+                </div>
+
+                <!-- VIEW PANELS -->
+                <div class="view-content card">
+                    
+                    <!-- TAB 1: HEATMAP -->
+                    <div class="view-panel active" id="heatmap-tab">
+                        <div class="panel-header">
+                            <h3>Query-Key Attention Weight Matrix</h3>
+                            <div class="legend">
+                                <span>Low Attention</span>
+                                <div class="gradient-bar"></div>
+                                <span>High Attention</span>
+                            </div>
+                        </div>
+                        <div class="heatmap-wrapper">
+                            <div class="heatmap-axes-container">
+                                <div class="y-axis-labels" id="heatmap-y-labels">
+                                    <!-- Token labels for Query -->
+                                </div>
+                                <div class="heatmap-grid-area">
+                                    <div class="heatmap-grid" id="attention-heatmap-grid">
+                                        <!-- Heatmap squares generated dynamically -->
+                                    </div>
+                                    <div class="x-axis-labels" id="heatmap-x-labels">
+                                        <!-- Token labels for Key -->
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="heatmap-tooltip" id="heatmap-cell-tooltip">
+                                Click any cell to inspect mathematical calculations.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: CONNECTIONS -->
+                    <div class="view-panel" id="connections-tab">
+                        <div class="panel-header">
+                            <h3>Token-to-Token Attention Weights</h3>
+                            <p class="panel-subtitle">Hover over a token in either column to map exactly where its attention flows.</p>
+                        </div>
+                        <div class="connections-wrapper">
+                            <!-- Left Column: Source Tokens (Query) -->
+                            <div class="tokens-column" id="source-tokens-column">
+                                <!-- Generated tokens -->
+                            </div>
+                            <!-- Central SVG for Bézier Curves -->
+                            <div class="svg-container">
+                                <svg id="connections-svg" width="100%" height="100%">
+                                    <!-- Dynamic SVG paths loaded by app.js -->
+                                </svg>
+                            </div>
+                            <!-- Right Column: Target Tokens (Key) -->
+                            <div class="tokens-column" id="target-tokens-column">
+                                <!-- Generated tokens -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: MULTIHEAD GRID -->
+                    <div class="view-panel" id="multihead-tab">
+                        <div class="panel-header">
+                            <h3>Multihead Attention Overview</h3>
+                            <p class="panel-subtitle">Scan and compare attention weight signatures across all 14 heads simultaneously.</p>
+                        </div>
+                        <div class="multihead-wrapper" id="multihead-grid-container-view">
+                            <!-- Generates 14 mini-heatmaps dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: BRANCHING (D3) -->
+                    <div class="view-panel" id="branching-tab">
+                        <div class="panel-header">
+                            <h3>Interactive Next-Token Probability Paths</h3>
+                            <p class="panel-subtitle">Expand the collapsible tree nodes to trace token probabilities under active sampling constraints.</p>
+                        </div>
+                        <div class="d3-tree-wrapper">
+                            <div id="d3-tree-canvas"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONSOLE PLAYGROUND INPUT AREA -->
+                <div class="playground-console card">
+                    <div class="console-input-row">
+                        <div class="input-container">
+                            <input type="text" id="playground-input" placeholder="Type a sentence to visualize attention maps..." value="The bank of the river was covered in green moss.">
+                        </div>
+                        <button id="run-btn" class="glowing-btn">Run Analysis</button>
+                    </div>
+
+                    <div class="presets-row">
+                        <span class="presets-label">Presets:</span>
+                        <button class="preset-btn" data-text="The bank of the river was covered in green moss.">River Bank (Homonym)</button>
+                        <button class="preset-btn" data-text="The commercial bank approved the corporate credit loan.">Loan Bank (Homonym)</button>
+                        <button class="preset-btn" data-text="The trophy did not fit in the suitcase because it was too large.">Size Trophy (Coreference)</button>
+                        <button class="preset-btn" data-text="The trophy did not fit in the suitcase because it was too small.">Size Suitcase (Coreference)</button>
+                    </div>
+
+                    <div class="console-log-box">
+                        <div class="console-log" id="console-logs">
+                            <div>[Console] Visualizer environment initialized. Select a preset or type your own text above and click Run Analysis!</div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MATHEMATICAL DETAILS SLIDE-OUT DRAWER -->
+    <div class="math-drawer card" id="math-details-drawer">
+        <div class="drawer-header">
+            <h3>Attention Mathematical Breakdown</h3>
+            <button id="close-math-btn" class="close-drawer-btn">&times;</button>
+        </div>
+        <div class="drawer-body" id="math-details-body">
+            <!-- Dynamic math values generated by app.js -->
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
