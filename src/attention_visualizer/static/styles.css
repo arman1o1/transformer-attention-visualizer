@@ -215,6 +215,7 @@ h2 {
 
 /* RADIO TOGGLE BUTTONS */
 .radio-toggle {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
     background: hsla(222, 20%, 6%, 0.5);
@@ -224,7 +225,15 @@ h2 {
 }
 
 .radio-toggle input[type="radio"] {
-    display: none;
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.radio-toggle input[type="radio"]:focus-visible + .toggle-btn {
+    outline: 2px solid var(--accent-indigo);
+    outline-offset: 2px;
 }
 
 .toggle-btn {
@@ -269,6 +278,11 @@ h2 {
     border-radius: 3px;
     outline: none;
     border: 1px solid var(--border-glow);
+}
+
+.styled-range:focus-visible {
+    outline: 2px solid var(--accent-indigo);
+    outline-offset: 3px;
 }
 
 .styled-range::-webkit-slider-thumb {
@@ -357,6 +371,11 @@ h2 {
     cursor: pointer;
     user-select: none;
     transition: var(--transition-smooth);
+}
+
+.head-check-container input:focus-visible ~ .head-tile {
+    outline: 2px solid var(--accent-indigo);
+    outline-offset: 2px;
 }
 
 .head-check-container input:checked ~ .head-tile {
@@ -534,6 +553,7 @@ h2 {
 .heatmap-cell {
     aspect-ratio: 1 / 1;
     border-radius: 3px;
+    border: 1.5px solid transparent;
     cursor: pointer;
     transition: transform 0.15s ease-out;
 }
@@ -887,6 +907,7 @@ svg path {
     right: 0;
     bottom: 0;
     width: 420px;
+    max-width: 100vw;
     background: var(--bg-card);
     backdrop-filter: blur(25px);
     -webkit-backdrop-filter: blur(25px);
@@ -1007,4 +1028,32 @@ svg path {
     .main-layout {
         grid-template-columns: 1fr;
     }
+}
+
+/* MODERNIZED UI HELPERS */
+.control-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.head-stats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    font-family: "Fira Code", monospace;
+    font-size: 0.8rem;
+}
+
+.head-stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.head-stat-row.active {
+    border-left: 2px solid var(--accent-indigo, #6366f1);
+    background: rgba(99, 102, 241, 0.14);
 }

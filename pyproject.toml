@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "transformer-attention-visualizer"
+version = "0.2.0"
+description = "Interactive glassmorphic dashboard and FastAPI backend for inspecting Transformer self-attention weights and next-token probability trees."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Arman" }]
+keywords = ["transformer", "attention", "visualizer", "fastapi", "d3js", "pytorch", "llm"]
+dependencies = [
+    "fastapi>=0.115.0",
+    "pydantic>=2.0.0",
+    "uvicorn>=0.30.0",
+]
+
+[project.optional-dependencies]
+ml = [
+    "torch>=2.1.0",
+    "transformers>=4.40.0",
+]
+dev = [
+    "httpx>=0.23.0",
+    "mypy>=1.10.0",
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+all = [
+    "transformer-attention-visualizer[ml,dev]",
+]
+
+[project.scripts]
+attention-visualizer = "attention_visualizer.cli:main"
+
+[project.urls]
+Repository = "https://github.com/arman1o1/transformer-attention-visualizer"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+attention_visualizer = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["attention_visualizer.attention"]
+disallow_subclassing_any = false
